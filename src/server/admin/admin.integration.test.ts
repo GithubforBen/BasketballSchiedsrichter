@@ -364,10 +364,13 @@ suite('Adminbereich', () => {
       }).format(inDays(daysAhead)),
       localTime: '10:30',
       venue,
+      home: `${prefix}-heim`,
+      away: `${prefix}-gast`,
       requiredLicense: 'E' as const,
       reason: 'moved' as const,
     });
 
+    // spec: spiel-bearbeiten#time-changed
     it('Regel 17: benachrichtigt beim Verschieben Schiedsrichter und Ersatz', async () => {
       const gameId = await newGame();
       await claimNextSlot(gameId, a);
@@ -404,6 +407,85 @@ suite('Adminbereich', () => {
       const result = await editGame(admin, gameId, editInput(30, 'Testhalle'));
       expect(result.message).toBe('Gespeichert.');
       expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(0);
+    });
+
+    // spec: spiel-bearbeiten#venue-changed
+    it('ändert nur die Halle ohne Nachricht und ohne neue Rückfrage', async () => {
+      const gameId = await newGame();
+      await claimNextSlot(gameId, a);
+      const result = await editGame(admin, gameId, editInput(30, 'Neue Halle'));
+      expect(result.message).toBe('Gespeichert.');
+      const row = (
+        await sql<{ state: string; relocation_version: number; venue: string }[]>`
+          SELECT state, relocation_version, venue FROM games WHERE id = ${gameId}`
+      )[0];
+      expect(row).toMatchObject({ venue: 'Neue Halle', relocation_version: 0 });
+      expect(row?.state).not.toBe('moved');
+      expect((await outbox(gameId)).filter((r) => r.kind === 'relocation')).toHaveLength(0);
+    });
+
+    // spec: spiel-bearbeiten#teams-changed
+    it('ändert Halle, Heim und Gast ohne Nachricht und ohne neue Rückfrage', async () => {
+      const gameId = await newGame();
+      await claimNextSlot(gameId, a);
+      await claimNextSlot(gameId, c);
+      const vorher = (
+        await sql<{ state: string; relocation_version: number }[]>`
+          SELECT state, relocation_version FROM games WHERE id = ${gameId}`
+      )[0];
+
+      const result = await editGame(admin, gameId, {
+        ...editInput(30, 'Andere Halle'),
+        home: `${prefix}-neu-heim`,
+        away: `${prefix}-neu-gast`,
+      });
+      expect(result.message).toBe('Gespeichert.');
+
+      const nachher = (
+        await sql<{ state: string; relocation_version: number; venue: string; home: string; away: string }[]>`
+          SELECT state, relocation_version, venue, home, away FROM games WHERE id = ${gameId}`
+      )[0];
+      expect(nachher).toMatchObject({
+        state: vorher?.state,
+        relocation_version: vorher?.relocation_version,
+        venue: 'Andere Halle',
+        home: `${prefix}-neu-heim`,
+        away: `${prefix}-neu-gast`,
+      });
+      expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(0);
+    });
+
+    // spec: spiel-bearbeiten#time-and-venue-changed-together
+    it('verschickt bei Termin und Halle zusammen genau eine Rückfrage', async () => {
+      const gameId = await newGame();
+      await claimNextSlot(gameId, a);
+      await editGame(admin, gameId, editInput(35, 'Andere Halle'));
+      expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(1);
+    });
+
+    // spec: spiel-bearbeiten#seconds-do-not-count-as-a-move
+    it('wertet Sekunden im gespeicherten Anpfiff nicht als Verschiebung', async () => {
+      const gameId = await newGame();
+      await claimNextSlot(gameId, a);
+      await sql`UPDATE games SET kickoff = kickoff + interval '17 seconds' WHERE id = ${gameId}`;
+      const vorher = (await sql<{ kickoff: Date }[]>`SELECT kickoff FROM games WHERE id = ${gameId}`)[0];
+
+      const result = await editGame(admin, gameId, editInput(30, 'Testhalle'));
+      expect(result.message).toBe('Gespeichert.');
+      const nachher = (await sql<{ kickoff: Date }[]>`SELECT kickoff FROM games WHERE id = ${gameId}`)[0];
+      expect(nachher?.kickoff.getTime()).toBe(vorher?.kickoff.getTime());
+      expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(0);
+    });
+
+    // spec: spiel-bearbeiten#empty-team-rejected
+    it('lehnt leeres Heim oder Gast ab und ändert nichts', async () => {
+      const gameId = await newGame();
+      const result = await editGame(admin, gameId, { ...editInput(30, 'Andere Halle'), away: '  ' });
+      expect(result.ok).toBe(false);
+      const row = (
+        await sql<{ venue: string; away: string }[]>`SELECT venue, away FROM games WHERE id = ${gameId}`
+      )[0];
+      expect(row).toEqual({ venue: 'Testhalle', away: `${prefix}-gast` });
     });
 
     it('sagt ein Spiel ab und informiert die Beteiligten', async () => {

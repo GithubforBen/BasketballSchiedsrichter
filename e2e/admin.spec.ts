@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   auditCount,
   countGamesLike,
+  createGame,
+  dropGame,
   dropGamesLike,
   dropRefereeByPhone,
   hasQualification,
@@ -136,8 +138,8 @@ test.describe('Adminbereich', () => {
     await page.getByLabel('Datum').fill(date);
     await page.getByLabel('Uhrzeit').fill('10:30');
     await page.getByLabel('Ort / Halle').fill('Testhalle');
-    await page.getByLabel('Heim').fill(TESTMARKE);
-    await page.getByLabel('Gast').fill('Gastverein');
+    await page.getByLabel('Heim', { exact: true }).fill(TESTMARKE);
+    await page.getByLabel('Gast', { exact: true }).fill('Gastverein');
     await page.getByRole('button', { name: /Anlegen/ }).click();
 
     await expect(formSuccess(page)).toContainText(/angelegt/);
@@ -185,6 +187,29 @@ test.describe('Adminbereich', () => {
 
     // Zwei Beteiligte: der Schiedsrichter und der Ersatz.
     await expect(formSuccess(page)).toContainText(/2 Beteiligte/);
+  });
+
+  // spec: spiel-bearbeiten#form-shows-teams
+  test('ändert Halle und Teams, ohne jemanden zu informieren', async ({ page }) => {
+    // Eigenes Spiel: der Anpfiff aus now() hat Sekunden, die das Formular nicht kennt.
+    const game = 'e2e-halle-teams';
+    await createGame(game, 20);
+    await placeReferee(game, 0, SEED.jonas.id);
+    try {
+      await loginAs(page, SEED.nele.phone);
+      await page.goto(`/bearbeiten?spiel=${game}`);
+      await expect(page.getByLabel('Heim', { exact: true })).toHaveValue('Testheim');
+      await expect(page.getByLabel('Gast', { exact: true })).toHaveValue('Testgast');
+
+      await page.getByLabel('Ort / Halle').fill('Neue Testhalle');
+      await page.getByLabel('Heim', { exact: true }).fill('Neuheim');
+      await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+
+      await expect(formSuccess(page)).toHaveText(/^Gespeichert\.$/);
+      await expect(page.getByLabel('Heim', { exact: true })).toHaveValue('Neuheim');
+    } finally {
+      await dropGame(game);
+    }
   });
 
   test('entfernt jemanden aus einem Spiel, ohne den Ersatz von selbst zu fragen', async ({ page }) => {

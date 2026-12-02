@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-02
+
+* **Change**: 2026-12-02-spiel-aendern-ohne-rueckfrage: created 1, updated 1, deprecated 0
+
 ## 2026-11-22
 
 * **Change**: 2026-11-22-schiri-quittung: created 3, updated 2, deprecated 0
