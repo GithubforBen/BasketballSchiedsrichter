@@ -235,14 +235,20 @@ export interface EditGameInput {
   localDate: string;
   localTime: string;
   venue: string;
+  home: string;
+  away: string;
   requiredLicense: License;
   reason: 'moved' | 'venue' | 'cancelled';
 }
 
 /**
- * Aendert ein Spiel. Regel 17: Schiedsrichter **und** Ersatz erhalten den neuen
- * Termin mit Absage-Option — der Zaehler `relocationVersion` sorgt dafuer, dass
- * die Rueckfrage bei jeder neuen Verschiebung wieder gestellt wird.
+ * Aendert ein Spiel. Regel 17: Wird der Termin verschoben, erhalten
+ * Schiedsrichter **und** Ersatz den neuen Termin mit Absage-Option — der
+ * Zaehler `relocationVersion` sorgt dafuer, dass die Rueckfrage bei jeder neuen
+ * Verschiebung wieder gestellt wird.
+ *
+ * Halle, Heim und Gast werden nur gespeichert: keine Nachricht, keine erneute
+ * Bestaetigung, der Zustand des Spiels bleibt.
  */
 export const editGame = async (
   actorId: string,
@@ -256,11 +262,17 @@ export const editGame = async (
   const kickoff = localToUtc(`${input.localDate}T${input.localTime}`, CLUB.timeZone);
   if (Number.isNaN(kickoff.getTime())) return fail('Datum oder Uhrzeit sind nicht lesbar.');
   if (input.venue.trim() === '') return fail('Der Ort darf nicht leer sein.');
+  if (input.home.trim() === '' || input.away.trim() === '') {
+    return fail('Heim und Gast dürfen nicht leer sein.');
+  }
 
-  const timeChanged = kickoff.getTime() !== row.kickoff.getTime();
+  // Minutengenau: das Formular kennt keine Sekunden, die Spalte schon.
+  const minute = (date: Date) => Math.floor(date.getTime() / 60_000);
+  const timeChanged = minute(kickoff) !== minute(row.kickoff);
   const venueChanged = input.venue.trim() !== row.venue;
+  const teamsChanged = input.home.trim() !== row.home || input.away.trim() !== row.away;
   const cancelled = input.reason === 'cancelled';
-  const notifies = cancelled || timeChanged || venueChanged;
+  const notifies = cancelled || timeChanged;
 
   const assignments = await db
     .select()
@@ -273,8 +285,10 @@ export const editGame = async (
     await tx
       .update(schema.games)
       .set({
-        kickoff,
+        kickoff: timeChanged ? kickoff : row.kickoff,
         venue: input.venue.trim(),
+        home: input.home.trim(),
+        away: input.away.trim(),
         requiredLicense: input.requiredLicense,
         state: cancelled ? 'cancelled' : notifies ? 'moved' : row.state,
         relocationVersion: version,
@@ -288,6 +302,7 @@ export const editGame = async (
       detail: {
         timeChanged,
         venueChanged,
+        teamsChanged,
         lizenz: input.requiredLicense,
         affected: affected.length,
       },
@@ -350,11 +365,8 @@ const RELEASE_LABELS: Readonly<Record<keyof GameReleases, string>> = {
  * bekommt eine Nachricht mit Absage-Option** (Regel 17, Regel 33). Ein Haken,
  * der eine Sperre aufhebt, hat damit nichts zu tun.
  *
- * Dazu kommt, was der Admin sieht: der Knopf am Spielformular heisst
- * "Speichern & Beteiligte informieren". Wer nur eine Frist aufheben will,
- * drueckt ihn verstaendlicherweise nicht — und wundert sich dann, dass der
- * gesetzte Haken nichts bewirkt hat. Die Freigaben haben deshalb ihr eigenes
- * Formular mit einem eigenen Knopf, der nichts verschickt.
+ * Die Freigaben haben deshalb ihr eigenes Formular mit einem eigenen Knopf,
+ * der nichts verschickt.
  */
 export const setGameReleases = async (
   actorId: string,
