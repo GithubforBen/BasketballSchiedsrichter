@@ -5,13 +5,15 @@ description: "Was eine Änderung am Spiel für die Eingetragenen bedeutet: nur e
 status: draft
 spec: openspec/specs/spiel-bearbeiten/spec.md
 resource: ../../openspec/specs/spiel-bearbeiten/spec.md
-change: spiel-aendern-ohne-rueckfrage
+change: 2026-12-02-spiel-aendern-ohne-rueckfrage
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T19:30:00+01:00 }
 sources:
   - id: games
     resource: ../../src/server/admin/games.ts
   - id: bearbeiten
     resource: ../../src/app/bearbeiten/page.tsx
+  - id: proposal-2026-12-02-spiel-aendern-ohne-rueckfrage
+    resource: ../../openspec/changes/archive/2026-12-02-spiel-aendern-ohne-rueckfrage/proposal.md
 ---
 
 # Why
