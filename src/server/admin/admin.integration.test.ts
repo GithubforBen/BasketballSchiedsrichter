@@ -364,6 +364,8 @@ suite('Adminbereich', () => {
       }).format(inDays(daysAhead)),
       localTime: '10:30',
       venue,
+      home: `${prefix}-heim`,
+      away: `${prefix}-gast`,
       requiredLicense: 'E' as const,
       reason: 'moved' as const,
     });
@@ -404,6 +406,43 @@ suite('Adminbereich', () => {
       const result = await editGame(admin, gameId, editInput(30, 'Testhalle'));
       expect(result.message).toBe('Gespeichert.');
       expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(0);
+    });
+
+    it('ändert Halle, Heim und Gast ohne Nachricht und ohne neue Rückfrage', async () => {
+      const gameId = await newGame();
+      await claimNextSlot(gameId, a);
+      await claimNextSlot(gameId, c);
+      const vorher = (
+        await sql<{ state: string; relocation_version: number }[]>`
+          SELECT state, relocation_version FROM games WHERE id = ${gameId}`
+      )[0];
+
+      const result = await editGame(admin, gameId, {
+        ...editInput(30, 'Andere Halle'),
+        home: `${prefix}-neu-heim`,
+        away: `${prefix}-neu-gast`,
+      });
+      expect(result.message).toBe('Gespeichert.');
+
+      const nachher = (
+        await sql<{ state: string; relocation_version: number; venue: string; home: string; away: string }[]>`
+          SELECT state, relocation_version, venue, home, away FROM games WHERE id = ${gameId}`
+      )[0];
+      expect(nachher).toMatchObject({
+        state: vorher?.state,
+        relocation_version: vorher?.relocation_version,
+        venue: 'Andere Halle',
+        home: `${prefix}-neu-heim`,
+        away: `${prefix}-neu-gast`,
+      });
+      expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(0);
+    });
+
+    it('verschickt bei Termin und Halle zusammen genau eine Rückfrage', async () => {
+      const gameId = await newGame();
+      await claimNextSlot(gameId, a);
+      await editGame(admin, gameId, editInput(35, 'Andere Halle'));
+      expect((await outbox(gameId)).filter((row) => row.kind === 'relocation')).toHaveLength(1);
     });
 
     it('sagt ein Spiel ab und informiert die Beteiligten', async () => {
