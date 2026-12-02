@@ -21,9 +21,9 @@ scenarios: [spiel-bearbeiten#time-changed, spiel-bearbeiten#time-and-venue-chang
 agent: implementer
 ```
 
-- [ ] 2.1 Integration tests for every `editGame` scenario, each marked with `// spec: spiel-bearbeiten#<scenario>`
+- [x] 2.1 Integration tests for every `editGame` scenario, each marked with `// spec: spiel-bearbeiten#<scenario>`
   - Done when: `npx vitest run src/server/admin` passes against a test database
-- [ ] 2.2 E2E: the edit form shows "Heim" and "Gast", and changing the venue saves without informing anyone
+- [x] 2.2 E2E: the edit form shows "Heim" and "Gast", and changing the venue saves without informing anyone
   - Done when: `npx playwright test e2e/admin.spec.ts` passes in CI
 
 ## 3. Knowledge
@@ -35,7 +35,7 @@ scenarios: []
 agent: knowledge-curator
 ```
 
-- [ ] 3.1 Write the concepts listed in knowledge.md
+- [x] 3.1 Write the concepts listed in knowledge.md
   - Done when: `node scripts/specfold.mjs validate` exits 0
 
 ## Workflow follow-up

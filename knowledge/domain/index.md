@@ -28,5 +28,5 @@
 * [Statistik: gezählt wird, wer zum Anpfiff auf dem Schiedsrichterplatz steht](statistik.md) - Abrechnungsrelevant zählt nur ein Einsatz auf Schiri 1 oder 2 zum Anpfiff; das Ranking zeigt nur die eigene Person mit Namen und Zahl.
 * [Statusfarben eines Spiels](statusfarben.md) - Ein Spiel ist rot (offen/Schiri fehlt) unter zwei Schiris, gelb (Ersatz fehlt) mit zwei Schiris und gelb, grün (besetzt) mit allen vier Plätzen.
 * [Telefonnummern: jede Schreibweise rein, eine heraus](telefonnummern.md) - Telefonnummern werden in jeder üblichen Schreibweise angenommen, als E.164 gespeichert und national mit führender Null angezeigt.
-* [Verschiebung eines Spiels](verschiebung.md) - Wird ein Spiel verlegt, bekommen Schiedsrichter und Ersatz den neuen Termin mit Absage-Option; eine Absage startet sofort die Nachrück-Kaskade.
+* [Verschiebung eines Spiels](verschiebung.md) - Wird ein Spiel zeitlich verschoben, bekommen Schiedsrichter und Ersatz den neuen Termin mit Absage-Option; eine Absage startet sofort die Nachrück-Kaskade.
 * [Wortlaut jeder Nachricht: Datum und Vorlauf, kein Nachfolger, eigener Link, Vorname](nachrichten-wortlaut.md) - Jede Nachricht nennt Datum, Uhrzeit und Vorlauf, stellt keinen Nachfolger in Aussicht, antwortet über einen eigenen Link und spricht mit Vornamen an.
