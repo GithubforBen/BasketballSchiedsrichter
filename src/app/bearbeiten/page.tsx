@@ -27,10 +27,10 @@ import {
 /**
  * Spiel bearbeiten.
  *
- * Regel 17: Sobald sich Termin oder Ort aendern, erhalten Schiedsrichter und
+ * Regel 17: Sobald sich der Termin aendert, erhalten Schiedsrichter und
  * Ersatz den neuen Termin mit Absage-Option — darauf weist der Bildschirm vor
  * dem Speichern hin, damit niemand versehentlich eine Welle von Nachrichten
- * auslöst.
+ * auslöst. Halle, Heim und Gast werden nur gespeichert, ohne Nachricht.
  */
 
 export const metadata: Metadata = { title: `Spiel bearbeiten · ${CLUB.appName}` };
@@ -173,6 +173,12 @@ const EditGame = async ({ searchParams }: PageProps) => {
                   required
                 />
               </Field>
+              <Field label="Heim" htmlFor="heim">
+                <Input id="heim" name="heim" defaultValue={detail.game.home} required />
+              </Field>
+              <Field label="Gast" htmlFor="gast">
+                <Input id="gast" name="gast" defaultValue={detail.game.away} required />
+              </Field>
               <Field label="Ort / Halle" htmlFor="ort">
                 <Input id="ort" name="ort" defaultValue={detail.game.venue} required />
               </Field>
@@ -201,10 +207,6 @@ const EditGame = async ({ searchParams }: PageProps) => {
                   verschoben
                 </label>
                 <label className="seg-opt">
-                  <input type="radio" name="grund" value="venue" />
-                  Halle geändert
-                </label>
-                <label className="seg-opt">
                   <input type="radio" name="grund" value="cancelled" />
                   abgesagt
                 </label>
@@ -212,14 +214,15 @@ const EditGame = async ({ searchParams }: PageProps) => {
             </fieldset>
 
             <Note accent>
-              Ändern sich Termin oder Ort, erhalten Schiedsrichter <strong>und</strong> Ersatz eine
+              Ändern sich Datum oder Uhrzeit, erhalten Schiedsrichter <strong>und</strong> Ersatz eine
               Nachricht mit dem neuen Termin und der Option abzusagen. Eine Absage öffnet den Platz
-              sofort wieder.
+              sofort wieder. Halle, Heim und Gast werden nur gespeichert — ohne Nachricht und ohne
+              neue Bestätigung.
             </Note>
 
             <div className="row" style={{ marginTop: 'var(--space-6)' }}>
               <Button type="submit" variant="primary">
-                Speichern &amp; Beteiligte informieren
+                Speichern
               </Button>
               <Link href="/uebersicht" className="btn btn-secondary">
                 Abbrechen
@@ -231,8 +234,8 @@ const EditGame = async ({ searchParams }: PageProps) => {
             * Ein eigenes Formular, bewusst neben und nicht in dem oberen.
             *
             * Eine Freigabe verschiebt kein Spiel. Stuende sie im Formular
-            * darueber, ginge sie nur ueber den Knopf "Speichern & Beteiligte
-            * informieren" raus — der schreibt Datum, Uhrzeit und Ort zurueck und
+            * darueber, ginge sie nur ueber den Knopf "Speichern"
+            * raus — der schreibt Datum, Uhrzeit und Ort zurueck und
             * kann dabei eine Verschiebung samt Nachricht an alle ausloesen
             * (Regel 17). Ein Haken, der eine Frist aufhebt, darf das weder
             * kosten noch danach aussehen.

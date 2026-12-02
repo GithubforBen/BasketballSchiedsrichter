@@ -35,6 +35,8 @@ export const saveGameAction = async (formData: FormData): Promise<void> => {
     localDate: read(formData, 'datum'),
     localTime: parseTime(read(formData, 'zeit')) ?? '',
     venue: read(formData, 'ort'),
+    home: read(formData, 'heim'),
+    away: read(formData, 'gast'),
     requiredLicense: readLicense(formData),
     reason: reason === 'cancelled' ? 'cancelled' : reason === 'venue' ? 'venue' : 'moved',
   });
